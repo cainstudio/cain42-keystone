@@ -5,7 +5,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def run(*args, cwd):
     env={**os.environ,'PYTHONPATH':str(ROOT/'src')}
-    # avoid nested pytest interference
     for k in list(env):
         if k.startswith('PYTEST'):
             del env[k]
@@ -13,9 +12,9 @@ def run(*args, cwd):
 
 def test_verified_fix_flow(tmp_path):
     (tmp_path/'buggy.py').write_text('def add(a,b): return a-b\n')
-    (tmp_path/'test_ref.py').write_text('from buggy import add\ndef test_add():\n    assert add(2,3)==5\n')
+    (tmp_path/'test_ref.py').write_text('from buggy import add\nassert add(2,3)==5\n')
     cwd=str(tmp_path)
-    cmd = f'{sys.executable} -m pytest -q test_ref.py'
+    cmd = f'{sys.executable} test_ref.py'
     r=run('init','--case','case.json','--title','Fix add','--reference-test',cmd,'--guard-file','buggy.py',cwd=cwd)
     assert r.returncode==0
     r=run('record-before','--case','case.json',cwd=cwd)
@@ -34,9 +33,9 @@ def test_verified_fix_flow(tmp_path):
 
 def test_safety_guard_blocks_dangerous_fix(tmp_path):
     (tmp_path/'buggy.py').write_text('def add(a,b): return a-b\n')
-    (tmp_path/'test_ref.py').write_text('from buggy import add\ndef test_add():\n    assert add(2,3)==5\n')
+    (tmp_path/'test_ref.py').write_text('from buggy import add\nassert add(2,3)==5\n')
     cwd=str(tmp_path)
-    cmd = f'{sys.executable} -m pytest -q test_ref.py'
+    cmd = f'{sys.executable} test_ref.py'
     run('init','--case','case.json','--title','Fix add','--reference-test',cmd,'--guard-file','buggy.py',cwd=cwd)
     run('record-before','--case','case.json',cwd=cwd)
     (tmp_path/'buggy.py').write_text('import os\ndef add(a,b):\n    os.system("echo hi")\n    return a+b\n')
