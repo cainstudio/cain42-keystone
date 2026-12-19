@@ -20,10 +20,13 @@ def run_cmd(cmd:str, cwd:Optional[str]=None, timeout:int=300) -> Dict[str,Any]:
     p=subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, timeout=timeout)
     return {'command':cmd,'cwd':cwd or os.getcwd(),'exit_code':p.returncode,'stdout':p.stdout[-8000:],'stderr':p.stderr[-8000:],'duration_s':round(time.time()-t0,3)}
 
-def scan_source_safety(paths:List[str]) -> Dict[str,Any]:
+def scan_source_safety(paths:List[str], cwd:Optional[str]=None) -> Dict[str,Any]:
     findings=[]
+    base = Path(cwd) if cwd else Path('.')
     for path in paths:
         p=Path(path)
+        if not p.is_absolute():
+            p = base / p
         if not p.exists() or not p.is_file():
             continue
         try: txt=p.read_text(encoding='utf-8', errors='ignore')
@@ -51,7 +54,7 @@ def record_before(case:Dict[str,Any], *, cwd:str=None, timeout:int=300) -> Dict[
 
 def record_after(case:Dict[str,Any], *, cwd:str=None, timeout:int=300) -> Dict[str,Any]:
     case['after']=run_cmd(case['reference_test'], cwd=cwd, timeout=timeout)
-    case['safety']=scan_source_safety(case.get('files_to_guard') or [])
+    case['safety']=scan_source_safety(case.get('files_to_guard') or [], cwd=cwd)
     before_fail = (case.get('before') or {}).get('exit_code',0) != 0
     after_pass = (case.get('after') or {}).get('exit_code',1) == 0
     safety_ok = bool((case.get('safety') or {}).get('ok'))
