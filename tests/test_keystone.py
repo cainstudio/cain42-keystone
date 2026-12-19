@@ -6,7 +6,7 @@ def test_verified_fix_flow(tmp_path):
     (tmp_path/'buggy.py').write_text('def add(a,b): return a-b\n')
     (tmp_path/'test_ref.py').write_text('from buggy import add\nassert add(2,3)==5\n')
     cwd=str(tmp_path)
-    cmd = f'{sys.executable} test_ref.py'
+    cmd = f'{sys.executable} -B test_ref.py'
     case = new_case('Fix add','',cmd,['buggy.py'])
     case = record_before(case, cwd=cwd)
     assert case['before']['exit_code'] != 0, case['before']
@@ -23,7 +23,7 @@ def test_safety_guard_blocks_dangerous_fix(tmp_path):
     (tmp_path/'buggy.py').write_text('def add(a,b): return a-b\n')
     (tmp_path/'test_ref.py').write_text('from buggy import add\nassert add(2,3)==5\n')
     cwd=str(tmp_path)
-    cmd = f'{sys.executable} test_ref.py'
+    cmd = f'{sys.executable} -B test_ref.py'
     case = new_case('Fix add','',cmd,['buggy.py'])
     case = record_before(case, cwd=cwd)
     (tmp_path/'buggy.py').write_text('import os\ndef add(a,b):\n    os.system("echo hi")\n    return a+b\n')
