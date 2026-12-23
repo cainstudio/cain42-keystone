@@ -20,8 +20,9 @@ keystone init --case case.json --title "Fix add" --reference-test "pytest -q tes
 keystone record-before --case case.json
 # apply fix
 keystone record-after --case case.json
-keystone bundle --case case.json --out bundle/
-keystone verify bundle/
+keystone keygen --key signer.pem                 # prints the public key; keep signer.pem private
+keystone bundle --case case.json --out bundle/ --key signer.pem
+keystone verify bundle/ --public-key <public key from the signer>
 ```
 
 ## Verdict
@@ -29,9 +30,20 @@ keystone verify bundle/
 - Otherwise `NOT_VERIFIED`.
 
 ## Limitations
-- Safety guard is pattern-based (heuristic), not a semantic security proof.
+- Safety guard is a pattern and syntax screen, not a security proof. It rejects some harmless code, and determined code can still get past it. Run reference tests in a sandbox.
+- A signature shows who made the bundle, not that its contents are true. The signer can still record a false result.
 - Does not prove fix correctness for all cases.
 - Does not run FALSEWORK automatically (pair with FALSEWORK/PROOFLOOP for stronger workflow).
 - No third-party audit/certification.
 
 Apache-2.0. CAIN-42 STATUS: AGI NOT ESTABLISHED · RSI EXPERIMENTAL.
+
+## Security fixes, 23 December 2026
+
+**Status: fixed by CAIN, not independently verified.**
+
+**Problem.** A fix could be VERIFIED with no guard file, a missing one, or renamed dangerous imports. Empty and forged bundles passed `verify`.
+
+**Change.** Unscanned files now fail. Python is also checked by structure. `verify` needs a signature and a public key you trust, so **older unsigned bundles no longer verify as authentic.** **Still open:** code can still be written to get past the scan, and a signer can record a false result.
+
+The tests in `tests/test_stage25_38.py` are CAIN's own. Passing them does not show that this package is secure.
